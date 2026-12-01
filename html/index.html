@@ -1,0 +1,177 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage" class="hidden">
+<div id="app">
+  <div class="bezel">
+    <div class="cam"></div>
+    <div class="screen">
+      <!-- sidebar -->
+      <aside>
+        <div class="logo">
+          <svg viewBox="0 0 40 40"><path d="M6 28a14 14 0 1 1 28 0" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round"/><line x1="20" y1="28" x2="30" y2="17" stroke="#ff2d3d" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="28" r="3.5" fill="#ff2d3d"/><defs><linearGradient id="lg"><stop offset="0" stop-color="#4a5163"/><stop offset=".7" stop-color="#c8cfdb"/><stop offset=".8" stop-color="#ff2d3d"/></linearGradient></defs></svg>
+          <div><b>REDLINE</b><span>ECU SUITE</span></div>
+        </div>
+        <nav>
+          <button data-tab="live" class="active"><svg viewBox="0 0 24 24"><path d="M3 17a9 9 0 1 1 18 0"/><path d="M12 17l4-5"/></svg>Live Data</button>
+          <button data-tab="map"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Map Editor</button>
+          <button data-tab="feat"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7z"/></svg>Launch &amp; Pops</button>
+          <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M4 16l5-6 4 3 6-8"/></svg>Datalog &amp; Dyno</button>
+        </nav>
+        <div class="vehicle">
+          <label>Connected vehicle</label>
+          <div class="plate" id="plate">-</div>
+          <div class="chip" id="mapState">STOCK MAP</div>
+          <div class="link"><span class="dot"></span>OBD-II · K-Line 10.4k</div>
+        </div>
+      </aside>
+
+      <main>
+        <header>
+          <h1 id="title">Live Data</h1>
+          <div class="hdr-stats">
+            <div><label>Power</label><b id="h-power">100%</b></div>
+            <div><label>Fuel</label><b id="h-fuel">95 RON</b></div>
+            <div><label>Engine</label><b id="h-eng" class="ok">OK</b></div>
+          </div>
+          <button id="closeBtn" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </header>
+
+        <!-- LIVE -->
+        <section id="tab-live" class="tab active">
+          <div class="live-grid">
+            <div class="panel gauges">
+              <div class="gauge" id="g-rpm"></div>
+              <div class="center-read">
+                <div class="spd" id="l-speed">0</div><div class="unit">MPH</div>
+                <div class="thr"><div id="l-thr"></div></div><div class="unit sm">THROTTLE</div>
+                <div id="l-mode" class="mode"></div>
+              </div>
+              <div class="gauge" id="g-boost"></div>
+            </div>
+            <div class="side">
+              <div class="panel">
+                <div class="ph"><label>Wideband AFR</label><b id="l-afr">14.7</b></div>
+                <div class="afrbar"><div class="zones"><i class="rich"></i><i class="good"></i><i class="lean"></i></div><div class="needle" id="l-afrn"></div></div>
+                <div class="scale"><span>RICH</span><span id="l-lambda">λ 1.00</span><span>LEAN</span></div>
+              </div>
+              <div class="panel two">
+                <div><label>Ign. timing</label><b id="l-timing">0.0°</b></div>
+                <div><label>Knock retard</label><b id="l-knock">0.0°</b><div class="leds" id="leds"><i></i><i></i><i></i><i></i></div></div>
+              </div>
+              <div class="panel">
+                <div class="ph"><label>Coolant</label><b id="l-temp">0°C</b></div>
+                <div class="bar"><div id="l-tempb"></div></div>
+                <div class="ph mt"><label>Engine health</label><b id="l-health">100%</b></div>
+                <div class="bar"><div id="l-healthb" class="hb"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel strip">
+            <div class="ph"><label>Live trace · boost / AFR / knock</label><span class="legend"><i style="--c:#ff2d3d"></i>Boost<i style="--c:#36e0a0"></i>AFR<i style="--c:#ffb547"></i>Knock</span></div>
+            <canvas id="stripCanvas" data-w="1150" data-h="200"></canvas>
+          </div>
+        </section>
+
+        <!-- MAP -->
+        <section id="tab-map" class="tab">
+          <div class="map-grid">
+            <div class="panel table-panel">
+              <div class="ph">
+                <div class="seg" id="tableSel">
+                  <button data-t="boost" class="on">Boost (bar)</button><button data-t="ign">Ignition (°)</button><button data-t="fuel">Lambda target</button>
+                </div>
+                <span class="axis-note">X: Engine speed (rpm) · Y: Load (%)</span>
+              </div>
+              <div id="mapTable"></div>
+            </div>
+            <div class="map-side">
+              <div class="panel adj">
+                <div class="row"><label>Boost target</label><b id="v-boost"></b></div><input type="range" id="s-boost">
+                <div class="row"><label>Ignition advance</label><b id="v-timing"></b></div><input type="range" id="s-timing">
+                <div class="row"><label>Fuel enrichment</label><b id="v-fuel"></b></div><input type="range" id="s-fuel">
+                <label class="lbl">Fuel type</label>
+                <div id="fuelBtns" class="fuels"></div>
+              </div>
+              <div class="panel preview">
+                <div class="pv"><label>Est. power</label><b id="p-power">100%</b></div>
+                <div class="pv"><label>Peak boost</label><b id="p-boost">0.5</b></div>
+                <div class="pv"><label>AFR @ peak</label><b id="p-afr">-</b></div>
+                <div class="pv"><label>Knock risk</label><b id="p-knock">LOW</b></div>
+              </div>
+              <div id="warns"></div>
+              <div class="actions">
+                <button id="resetBtn" class="ghost">Restore stock</button>
+                <button id="flashBtn" class="primary"><span>Flash ECU</span></button>
+              </div>
+              <div id="flashBar" class="flash hidden"><div class="fill"></div><span id="flashText">Writing map…</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FEATURES -->
+        <section id="tab-feat" class="tab">
+          <div class="feat-grid">
+            <div class="panel feat pops-panel">
+              <div class="pops-left">
+              <div class="fh"><div class="ficon pops"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7z"/></svg></div><div><h3>Pops &amp; Bangs</h3><span><b>Mild</b> uses GTA's own exhaust pops. <b>Aggressive</b> adds flames and bangs on your own settings when you lift off after full throttle.</span></div></div>
+              <div class="seg wide" id="popsSel"><button data-v="off">Off</button><button data-v="mild">Mild</button><button data-v="aggressive">Aggressive</button></div>
+              <div class="pop-btns"><button id="testPops" class="ghost sm">▶ Preview sound</button><button id="flashBtn2" class="primary">Flash ECU</button></div>
+              </div>
+              <div class="pop-sliders" id="popSliders">
+                <div><div class="row"><label>Pops from</label><b id="v-popRpm"></b></div><input type="range" id="s-popRpm"></div>
+                <div><div class="row"><label>Crackle length</label><b id="v-popTime"></b></div><input type="range" id="s-popTime"></div>
+                <div><div class="row"><label>Pop amount</label><b id="v-popAmount"></b></div><input type="range" id="s-popAmount"></div>
+                <div><div class="row"><label>Loudness</label><b id="v-popVolume"></b></div><input type="range" id="s-popVolume"></div>
+                <div><div class="row"><label>Bass</label><b id="v-popBass"></b></div><input type="range" id="s-popBass"></div>
+                <div><div class="row"><label>Crack (gunshot)</label><b id="v-popCrack"></b></div><input type="range" id="s-popCrack"></div>
+                <div><div class="row"><label>Pitch</label><b id="v-popPitch"></b></div><input type="range" id="s-popPitch"></div>
+                <div><div class="row"><label>Bang length</label><b id="v-popTail"></b></div><input type="range" id="s-popTail"></div>
+                <div><div class="row"><label>Echo</label><b id="v-popEcho"></b></div><input type="range" id="s-popEcho"></div>
+              </div>
+            </div>
+            <div class="panel feat">
+              <div class="fh"><div class="ficon launch"><svg viewBox="0 0 24 24"><path d="M5 19l4-1 9-9a3 3 0 0 0-4-4l-9 9-1 4z"/><path d="M13 6l5 5"/></svg></div><div><h3>Launch Control</h3><span>Hold <b class="key">Handbrake</b> + throttle at a standstill. Release for the launch.</span></div></div>
+              <div class="toggle-row"><label>Enabled</label><button class="tg" id="launchTg"><i></i></button></div>
+              <div class="row"><label>Launch RPM</label><b id="v-launch"></b></div><input type="range" id="s-launch">
+            </div>
+            <div class="panel feat">
+              <div class="fh"><div class="ficon al"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg></div><div><h3>Anti-Lag</h3><span>Keeps the turbo spooled when you lift, so boost is instant. Loud, hot and hard on the turbo.</span></div></div>
+              <div class="toggle-row"><label>Enabled</label><button class="tg" id="alTg"><i></i></button></div>
+              <div class="risk">Raises coolant temperature and can blow the turbo. A blown turbo makes the engine smoke.</div>
+            </div>
+            <div class="panel feat">
+              <div class="fh"><div class="ficon flames"><svg viewBox="0 0 24 24"><path d="M3 12h6M3 8h4M3 16h4"/><path d="M11 12c3-4 6-5 10-4-2 2-2 6 0 8-4 1-7 0-10-4z"/></svg></div><div><h3>Exhaust Flames</h3><span>Flames on every bang and on launch control.</span></div></div>
+              <div class="toggle-row"><label>Enabled</label><button class="tg" id="flameTg"><i></i></button></div>
+              <div class="row"><label>Flame size</label><b id="v-flameSize"></b></div><input type="range" id="s-flameSize">
+              <div class="row"><label>Flame length</label><b id="v-flameLength"></b></div><input type="range" id="s-flameLength">
+            </div>
+          </div>
+        </section>
+
+        <!-- LOG -->
+        <section id="tab-log" class="tab">
+          <div class="panel">
+            <div class="ph"><label>Datalog · last 30 seconds</label><span class="legend"><i style="--c:#ff2d3d"></i>Boost<i style="--c:#36e0a0"></i>AFR<i style="--c:#ffb547"></i>Knock<button id="refreshLog" class="mini">Refresh</button></span></div>
+            <canvas id="logCanvas" data-w="1150" data-h="250"></canvas>
+          </div>
+          <div class="panel">
+            <div class="ph"><label>Dyno estimate · stock vs current map</label><span class="legend"><i style="--c:#5b6478"></i>Stock<i style="--c:#ff2d3d"></i>Current map <b id="dynoGain" class="gain"></b></span></div>
+            <canvas id="dynoCanvas" data-w="1150" data-h="250"></canvas>
+          </div>
+        </section>
+
+        <footer><span>Redline ECU v1.0 · free &amp; open source</span><span id="toast"></span></footer>
+      </main>
+    </div>
+  </div>
+  <div class="deck"></div>
+</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
